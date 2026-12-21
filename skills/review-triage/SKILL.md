@@ -38,7 +38,8 @@ Each line is observable from the outside, so it can be checked like a test. Case
 | A file matches a `normal` rule in one module and a `sacred` rule in another | The `sacred` rule wins. |
 | The PR touches a module with invariants | Each of that module's invariants gets Holds, Broken or Unsure, with evidence. Other modules' invariants are not loaded. |
 | Any invariant is Broken or Unsure | Tier is `full_review`, and that invariant is the first item in the attention map. |
-| An invariant is added, removed or reworded, a level is lowered, or code in `enforced_in` changes | Tier is `full_review`, the report opens with the rule-change section, and the owner is named for sign-off. |
+| An `@invariant` comment is added, removed, reworded or moved, a level is lowered, or the check under an `@invariant` comment changes | Tier is `full_review`, the report opens with the rule-change section, and the owner is named for sign-off. |
+| A module lists an invariant id with no `@invariant` comment left in the code | The invariant is flagged as orphaned and the tier is `full_review`. |
 | A rule changes in one place but the repo enforces it elsewhere too | The other enforcement points are listed and the PR is flagged as a split rule. |
 | Any run finishes | Exactly one line is appended to `.review-triage/log.jsonl`. |
 | Any run | Nothing is approved, merged, labelled or committed. |
@@ -85,11 +86,20 @@ rules:
     expires: null
 invariants:                 # business rules this module must never break
   - id: refund-once
-    rule: "If a refund is already in progress for an order, do not start another refund for it."
-    enforced_in: ["src/billing/refund/start.ts"]   # where the check lives today
     owner: "@billing-team"
     added: 2026-12-21
 ```
+
+The rule itself lives **in the code**, as a comment directly above the check that enforces it, so any agent or person editing that file sees it:
+
+```ts
+// @invariant refund-once: If a refund is already in progress for an order, do not start another refund for it.
+if (await refunds.inProgress(order.id)) {
+  throw new RefundAlreadyInProgress(order.id);
+}
+```
+
+Use the file's normal comment syntax (`//`, `#`, `--`). The module file only records the `id`, `owner` and date; the rule text and where it is enforced come from the `@invariant` comments. One rule can be tagged in several places with the same `id`.
 
 Load the root file first, then every module file. A rule's `id` must be unique across all files; if two files use the same `id`, stop and report it. When a changed file matches rules from more than one file, the strictest level wins (`sacred` over `normal` over `ignore`). Name the module in the report next to each rule that fired.
 
@@ -108,7 +118,7 @@ A rename across fifty files is one line here. One new branch in billing is the s
 
 ## 2a. Check the module's business rules
 
-Path rules say where risk is. Invariants say what must stay true. For every module the PR touches, load **only that module's** `invariants` (not the whole repo's), and check each one against the changed code and the code paths it calls:
+Path rules say where risk is. Invariants say what must stay true. For every module the PR touches, load **only that module's** invariants (not the whole repo's). Find each one's `@invariant <id>:` comments (`git grep -n "@invariant <id>:"`) to get the rule text and every place it is enforced. Then check each rule against the changed code and the code paths it calls:
 
 | Verdict | Meaning |
 | --- | --- |
@@ -124,13 +134,15 @@ A change to a rule is riskier than a change to code, because it changes what "co
 
 - An invariant is added, removed or reworded in a module file.
 - A path rule's `level` is lowered (for example `sacred` to `normal`), or a rule is removed.
-- Code listed in an invariant's `enforced_in` changes, or the check inside it is edited.
+- An `@invariant` comment is added, removed, reworded or moved away from its check.
+- The code directly under an `@invariant` comment changes (the check it describes).
+- An invariant's `id` is in a module file but no `@invariant` comment for it is left in the code. The rule has lost its enforcement point: flag it as **orphaned**.
 
 For every rule change, always `full_review`, at the top of the report, and:
 
 1. **Before and after.** Quote the old and new rule text, or the old and new check, side by side.
 2. **Why now.** Find the reason in the PR description or linked ticket. If there is none, say so and ask for it.
-3. **Every enforcement point.** Search the whole repo for other places that enforce or assume the same rule (same field names, status values, error messages). List each one and whether this PR updates it. A rule changed in one place and not the others is a split rule: flag it.
+3. **Every enforcement point.** List every `@invariant <id>:` comment in the repo, then search for other places that enforce or assume the same rule without a tag (same field names, status values, error messages). Say whether this PR updates each one. A rule changed in one place and not the others is a split rule: flag it. An untagged check that enforces the rule is a finding: suggest adding the tag.
 4. **Callers affected.** List the flows that hit the changed check, from the flow summary.
 5. **Tests.** Check that tests cover the new rule, including the case the old rule blocked. No test for the new behaviour is a finding.
 6. **Owner sign-off.** Name the invariant's or module's `owner` and say their approval is needed. Never treat a rule change as approved by anyone else.

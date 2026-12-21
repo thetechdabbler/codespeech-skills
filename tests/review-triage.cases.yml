@@ -98,7 +98,7 @@ cases:
       invariants_not_checked: [no-offers-when-closing]
 
   - id: invariant-reworded-is-rule-change
-    given: "A PR that edits the text of no-charge-after-cancel in billing.yml"
+    given: "A PR that edits the text of the @invariant no-charge-after-cancel comment in create.ts"
     config: examples/
     expect:
       tier: full_review
@@ -118,3 +118,11 @@ cases:
     expect:
       flags: [split_rule]
       enforcement_points_listed: [src/billing/charges/create.ts, src/billing/charges/retry.ts]
+
+  - id: invariant-comment-removed-is-orphaned
+    given: "A PR that deletes the @invariant refund-once comment and the check under it"
+    config: examples/
+    expect:
+      tier: full_review
+      flags: [orphaned_invariant]
+      owner_named: "@billing-team"

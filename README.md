@@ -25,7 +25,7 @@ When agents write most of the code, reviewers drown in diffs and start rubber-st
 1. Summarises how the **flow** changed: which paths run differently, which calls or writes are new, where data now reaches. A rename across fifty files is one line; one new branch in billing is the story.
 2. Scores the risk from plain signals (auth, permissions, payments, migrations, contracts, new dependencies, untested behaviour changes) plus your team's own rules.
 3. Picks a tier: **auto**, **quick look** or **full review**.
-4. Checks the **business rules** of each module it touches, such as "if a refund is already in progress, don't start another", and marks each one Holds, Broken or Unsure. It loads only those modules' rules, not the whole repo's.
+4. Checks the **business rules** of each module it touches. Each rule lives in the code as an `@invariant` comment right above the check that enforces it, so a coding agent editing that file reads the rule while it works, not only at review. Triage checks each rule (for example "if a refund is already in progress, don't start another") and marks each one Holds, Broken or Unsure. It loads only those modules' rules, not the whole repo's.
 5. Builds an **attention map** of up to seven hunks, each with why it needs a human and one sharp question to ask.
 
 A change to a rule is riskier than a change to code, because it changes what "correct" means. When a PR rewords a business rule, lowers a level or edits the code that enforces a rule, triage always asks for a full review and opens with the old and new rule side by side, the reason for the change, every other place in the repo that enforces the same rule, the tests that cover it, and the owner whose sign-off is needed.

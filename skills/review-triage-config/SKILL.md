@@ -23,7 +23,7 @@ Small repos keep every rule in `.review-triage.yml`. Repos with several teams or
 
 Rule `id`s are unique across all files.
 
-Module files can also hold **invariants**: business rules written in plain words, such as "If a refund is already in progress for an order, do not start another refund for it." Each has an `id`, the `rule` text, `enforced_in` (where the check lives), an `owner` and the date `added`. Triage loads only the invariants of the modules a PR touches.
+Module files can also list **invariants**: business rules such as "If a refund is already in progress for an order, do not start another refund for it." The rule text lives **in the code**, as an `@invariant <id>: <rule>` comment directly above the check that enforces it, so any coding agent or person editing that file reads the rule before changing it. The module file records only each invariant's `id`, `owner` and date `added`. Triage loads only the invariants of the modules a PR touches.
 
 ## Rule format
 
@@ -56,7 +56,8 @@ weights: {}
 4. **Write the config** to a new branch and open a PR titled `Add review-triage config`. The PR body lists each rule with its evidence.
    - If the repo has clear modules (top-level service or package folders, or several teams in CODEOWNERS), ask whether to split by module. If yes, group the confirmed rules into one file per module under `.review-triage/modules/`, and add a CODEOWNERS line for each file pointing at that module's team.
    - Run the team session per module when module teams differ, so each team marks only its own code.
-   - For each module, ask the team: "What must never happen here?" Write each answer as one plain sentence in the form "If <state>, do not <action>." Find where the code enforces it today and record that in `enforced_in`. If you can't find an enforcement point, say so: that is a gap, not a rule to guess at.
+   - For each module, ask the team: "What must never happen here?" Write each answer as one plain sentence in the form "If <state>, do not <action>." Find where the code enforces it today, and in the same PR add an `@invariant <id>: <rule>` comment directly above each check. If you can't find an enforcement point, say so: that is a gap, not a rule to guess at.
+   - Propose one line for the repo's agent instructions file (`AGENTS.md` or `CLAUDE.md`), so coding agents respect the tags while they write code, not only at review: `Code under an @invariant comment enforces a business rule. Read the rule before changing that code, keep the check, and never remove or reword the comment without saying so in the PR.`
 
 ## Working out outcomes
 
@@ -88,6 +89,7 @@ End with at most three suggested config changes, each with its evidence. Change 
 ## refresh
 
 1. Read `.review-triage.yml` and `.review-triage/log.jsonl`, and work out outcomes for any logged PRs that don't have one yet.
+   - Scan the code for `@invariant` comments (`git grep -n "@invariant "`). Flag ids in module files with no comment left (orphaned), comments whose id is in no module file (unowned), and the same id with different rule text in different places (drifted).
 2. Update `last_fired` for each rule from the log and recent triage reports.
 3. From the outcomes, collect what went wrong: under-calls, missed hunks, repeated over-calls, explicit corrections, and incidents in files no rule covers.
 4. If the trigger was an event, look at the area it names: the postmortem's files, the new module's paths, the new owners.
@@ -102,7 +104,7 @@ Flag a rule for removal when any of these is true, and show which:
 - **Silent:** `last_fired` is more than 6 months ago (or never, and `added` is more than 6 months ago).
 - **Overridden:** 3 or more outcomes or corrections went against it, in the same direction.
 - **Expired:** its `expires` date has passed.
-- **Orphaned:** its `owner` no longer appears in CODEOWNERS or the team list.
+- **Orphaned:** its `owner` no longer appears in CODEOWNERS or the team list, or (for an invariant) no `@invariant` comment for it is left in the code.
 
 For each flagged rule, propose remove, re-scope or keep. A `sacred` rule is never removed without its owner's approval: tag the owner in the PR and say so. Open one PR per module with the approved changes, so each module's owners review only their own rules.
 
