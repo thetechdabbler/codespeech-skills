@@ -1,0 +1,61 @@
+# Example config for the review-triage skills. Owned by the team; change it through PRs.
+rules:
+  - id: billing-core
+    paths: ["src/billing/**", "src/payments/**"]
+    level: sacred
+    reason: "Money moves here; silent bugs cost customers."
+    owner: "@billing-team"
+    added: 2026-12-21
+    last_fired: null
+    expires: null
+
+  - id: auth-and-permissions
+    paths: ["src/auth/**", "**/permissions/**"]
+    level: sacred
+    reason: "Decides who can see and change tenant data."
+    owner: "@platform-team"
+    added: 2026-12-21
+    last_fired: null
+    expires: null
+
+  - id: db-migrations
+    paths: ["db/migrations/**"]
+    level: sacred
+    reason: "Hard to undo once run in production."
+    owner: "@platform-team"
+    added: 2026-12-21
+    last_fired: null
+    expires: null
+
+  - id: notifications-integration
+    paths: ["src/integrations/notifications/**"]
+    level: normal
+    reason: "Third-party glue; failures are visible and retried."
+    owner: "@growth-team"
+    added: 2026-12-21
+    last_fired: null
+    expires: null
+
+  - id: search-rewrite-watch
+    paths: ["src/search/**"]
+    level: sacred
+    reason: "Temporary: watch closely during the search rewrite."
+    owner: "@search-team"
+    added: 2026-12-21
+    last_fired: null
+    expires: 2027-03-31
+
+  - id: docs-and-generated
+    paths: ["docs/**", "**/*.md", "**/generated/**"]
+    level: ignore
+    reason: "No runtime behaviour."
+    owner: "@all"
+    added: 2026-12-21
+    last_fired: null
+    expires: null
+
+thresholds:
+  quick_look: 3
+  full_review: 6
+
+weights: {}
