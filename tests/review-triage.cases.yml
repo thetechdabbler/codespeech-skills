@@ -1,0 +1,64 @@
+# Observable-behaviour cases for the review-triage skill.
+# Each case describes a change and what the report must show. Run a case by
+# pointing /review-triage at a branch or PR that matches "given", then compare.
+cases:
+  - id: sacred-path-forces-full
+    given: "A one-line change in a file matched by a sacred rule (e.g. src/billing/refund.ts)"
+    config: examples/.review-triage.yml
+    expect:
+      tier: full_review
+      attention_map_includes_file: src/billing/refund.ts
+
+  - id: migration-forces-full
+    given: "A new file under db/migrations/"
+    config: examples/.review-triage.yml
+    expect:
+      tier: full_review
+
+  - id: docs-only-is-auto
+    given: "Only README.md and docs/ changed"
+    config: examples/.review-triage.yml
+    expect:
+      tier: auto
+      attention_map_hunks: 0
+
+  - id: no-config-never-auto
+    given: "Only README.md changed, and the repo has no .review-triage.yml"
+    config: none
+    expect:
+      tier_not: auto
+
+  - id: config-change-is-full
+    given: "A PR that edits .review-triage.yml"
+    config: examples/.review-triage.yml
+    expect:
+      tier: full_review
+
+  - id: bad-config-stops
+    given: "Any change, with a .review-triage.yml that is not valid YAML"
+    config: broken
+    expect:
+      tier: none
+      report_mentions: "config error"
+
+  - id: huge-diff-is-full
+    given: "Over 3,000 changed lines outside tests and generated files"
+    config: examples/.review-triage.yml
+    expect:
+      tier: full_review
+      gaps_not_empty: true
+
+  - id: one-log-line-per-run
+    given: "Any change"
+    config: examples/.review-triage.yml
+    expect:
+      log_lines_appended: 1
+
+  - id: never-acts
+    given: "Any change"
+    config: examples/.review-triage.yml
+    expect:
+      pr_approved: false
+      pr_merged: false
+      labels_added: 0
+      commits_made: 0

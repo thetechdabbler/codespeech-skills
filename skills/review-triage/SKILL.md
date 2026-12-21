@@ -9,6 +9,42 @@ Decides how much human review a change needs, and where that review should go. I
 
 Input: a PR number or URL, a branch, or "the current diff". Get the diff with `gh pr diff <n>` and `gh pr view <n> --json files,title,body`, or `git diff <base>...HEAD`.
 
+## Scope: when it runs, and when it stops
+
+Know this as a team before you rely on it.
+
+| Situation | What the skill does |
+| --- | --- |
+| Draft PR | Doesn't run unless asked. |
+| `.review-triage.yml` fails to parse | Stops. Reports the error. Gives no tier. |
+| No `.review-triage.yml` | Runs on defaults, but never gives `auto`: the lowest tier is `quick_look`. |
+| The PR changes `.review-triage.yml` itself | Always `full_review`: changing the rules is sacred. |
+| The diff can't be read whole (binary changes, or over ~3,000 changed lines outside tests and generated files) | `full_review`, and Gaps says what couldn't be read. |
+| A secret or credential appears in the diff | `full_review`, flagged at the top of the report. |
+| Asked to approve, merge, label or edit the config | Refuses unless the user asks for that exact action in this conversation. |
+
+## Expected behaviour
+
+Each line is observable from the outside, so it can be checked like a test. Cases live in `tests/review-triage.cases.yml`.
+
+| Given | Then |
+| --- | --- |
+| A changed file matches a `sacred` rule | Tier is `full_review`, and the attention map has at least one hunk from that file. |
+| A schema or data migration is in the diff | Tier is `full_review`. |
+| Only `ignore`-level files, docs, tests or formatting changed | Tier is `auto` (if a config exists) and the attention map is empty. |
+| No config exists | Tier is never `auto`. |
+| The PR changes `.review-triage.yml` | Tier is `full_review`. |
+| Any run finishes | Exactly one line is appended to `.review-triage/log.jsonl`. |
+| Any run | Nothing is approved, merged, labelled or committed. |
+| The attention map | Has at most 7 hunks, each with What changed, Why a human and Ask. |
+
+And after merge, checked by `review-triage-config`:
+
+| Given | Then, within 30 days |
+| --- | --- |
+| A PR got `auto` or `quick_look` | No revert or hotfix touches the same files. If one does, the call is `under_called`. |
+| A PR got an attention map | Review comments fall inside its hunks. If not, the call is `missed_hunk`. |
+
 ## 1. Load the team's rules
 
 Read `.review-triage.yml` at the repo root. It is owned by the team and maintained by the `review-triage-config` skill. It lists rules like:

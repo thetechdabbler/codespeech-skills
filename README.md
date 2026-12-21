@@ -27,6 +27,8 @@ When agents write most of the code, reviewers drown in diffs and start rubber-st
 3. Picks a tier: **auto**, **quick look** or **full review**.
 4. Builds an **attention map** of up to seven hunks, each with why it needs a human and one sharp question to ask.
 
+Its scope and expected behaviour are written down in the skill as given/then rules: when it stops, when it never gives `auto`, and what must be true after every run. The same cases are in [`tests/review-triage.cases.yml`](tests/review-triage.cases.yml), so the team can check them like tests.
+
 It starts with rules a person can read and argue with, not a black-box model. Once there's a history of corrections, the weights can be tuned from real outcomes.
 
 ### review-triage-config
