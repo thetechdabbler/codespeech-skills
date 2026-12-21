@@ -39,7 +39,7 @@ Looks after `.review-triage.yml`, the team's list of sacred, normal and ignored 
 | `refresh` | After an incident, a new module, an ownership change or triage corrections | Updates when rules last fired and proposes additions or level changes |
 | `prune` | About once a quarter | Flags rules whose paths are gone, that haven't fired in six months, that reviewers keep overriding, that have expired or that no longer have an owner |
 
-Changes grow inline as reviewers correct triage calls, and decay is handled by the quarterly prune. A sacred rule is never removed without its owner's approval.
+Nobody has to report outcomes. Every triage decision is logged, and the config skill works out from the repo's own history whether each call was right: a revert or hotfix on the same files within 30 days means triage under-called it, and review comments outside the attention map mean it missed a hunk. Rules grow from those outcomes, and decay is handled by the quarterly prune. A sacred rule is never removed without its owner's approval.
 
 ## Install
 
@@ -62,6 +62,7 @@ Or copy the folders under `skills/` into your agent's skills directory by hand, 
 /review-triage 123              # on a pull request
 /review-triage-config refresh   # after an incident, a new module, or corrections
 /review-triage-config prune     # about once a quarter
+/review-triage-config report    # is triage working?
 ```
 
 See [`examples/.review-triage.yml`](examples/.review-triage.yml) for the config format.

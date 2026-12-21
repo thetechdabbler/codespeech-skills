@@ -1,20 +1,21 @@
 ---
 name: review-triage-config
-description: Create, refresh and prune a repo's .review-triage.yml, the team-owned list of sacred, normal and ignored code that the review-triage skill reads. Use for /review-triage-config init, refresh or prune.
-argument-hint: init | refresh | prune
+description: Create, refresh, prune and measure a repo's .review-triage.yml, the team-owned list of sacred, normal and ignored code that the review-triage skill reads. Use for /review-triage-config init, refresh, prune or report.
+argument-hint: init | refresh | prune | report
 ---
 
 # review-triage-config
 
 Looks after `.review-triage.yml`, the file that tells `review-triage` which logic the team treats as sacred and which it doesn't care much about. The team owns the file. This skill drafts and proposes; it never changes the config without a human approving the PR.
 
-Three modes:
+Four modes:
 
 | Mode | When |
 | --- | --- |
 | `init` | Once per repo, to create the first config |
 | `refresh` | After an event: an incident postmortem, a new module or service, an ownership change, a big rewrite, or a batch of triage corrections |
 | `prune` | On a schedule, about once a quarter, to remove what went stale |
+| `report` | Any time, and before each refresh or prune, to measure whether triage is working |
 
 ## Rule format
 
@@ -46,11 +47,36 @@ weights: {}
 3. **Run the team session.** Present the candidates one at a time, ordered by evidence, and ask a single question each time: "If this broke quietly, how bad is it?" Record the answer as `sacred`, `normal` or `ignore`, plus a one-line reason and an owner. Don't guess levels the team hasn't confirmed; leave unconfirmed groups out.
 4. **Write the config** to a new branch and open a PR titled `Add review-triage config`. The PR body lists each rule with its evidence.
 
+## Working out outcomes
+
+Every triage run is logged automatically. This skill then infers whether each call was right from the repo's own history, so nobody has to report it. For each logged PR that merged at least 30 days ago:
+
+| Signal (from git and the PR) | What it means |
+| --- | --- |
+| A revert, or a commit mentioning `hotfix`, `rollback` or `incident`, touches the same files within 30 days | **Escaped defect.** If the tier was `auto` or `quick_look`, triage under-called it. |
+| Review comments or requested changes land on hunks outside `map_hunks` | **Missed hunk.** The attention map left out something a human found. |
+| A `full_review` PR merged with no comments and no requested changes, and nothing followed within 30 days | **Possible over-call.** Only counts as a signal after 3 or more in the same rule. |
+| A reviewer added `correction` to the log line | **Explicit correction.** Weighs more than any inferred signal. |
+
+Read PR data with `gh pr view <n> --json reviews,comments,mergedAt` and `gh api repos/{owner}/{repo}/pulls/<n>/comments`, and history with `git log --since=<merge date> -- <files>`. Store the inferred outcome back on the log line as `"outcome": "ok" | "under_called" | "missed_hunk" | "over_called"`, with the evidence (commit SHA or comment link).
+
+## report
+
+Print, for the last 90 days:
+
+- PRs per tier, and median time from open to merge per tier.
+- Escaped defects per tier, with links. Any in `auto` or `quick_look` come first.
+- Missed hunks: how often reviewers found something outside the attention map.
+- Override rate per rule: how often each rule's call was corrected or inferred wrong. A rule above 30% is a refresh candidate.
+- Rules that fired most and least.
+
+End with at most three suggested config changes, each with its evidence. Change nothing.
+
 ## refresh
 
-1. Read `.review-triage.yml` and `.review-triage/log.jsonl`.
+1. Read `.review-triage.yml` and `.review-triage/log.jsonl`, and work out outcomes for any logged PRs that don't have one yet.
 2. Update `last_fired` for each rule from the log and recent triage reports.
-3. From the log, collect corrections: rules that were overridden, PRs whose tier was wrong, incidents in files no rule covers.
+3. From the outcomes, collect what went wrong: under-calls, missed hunks, repeated over-calls, explicit corrections, and incidents in files no rule covers.
 4. If the trigger was an event, look at the area it names: the postmortem's files, the new module's paths, the new owners.
 5. Propose changes, one line each with its evidence: add a rule, raise or lower a level, change an owner, or set an `expires` date for a temporary watch.
 6. Ask the user to accept, reject or edit each, then open one PR with the accepted changes.
@@ -61,7 +87,7 @@ Flag a rule for removal when any of these is true, and show which:
 
 - **Dead path:** none of its `paths` match files in the repo any more.
 - **Silent:** `last_fired` is more than 6 months ago (or never, and `added` is more than 6 months ago).
-- **Overridden:** reviewers corrected it 3 or more times in the log, in the same direction.
+- **Overridden:** 3 or more outcomes or corrections went against it, in the same direction.
 - **Expired:** its `expires` date has passed.
 - **Orphaned:** its `owner` no longer appears in CODEOWNERS or the team list.
 

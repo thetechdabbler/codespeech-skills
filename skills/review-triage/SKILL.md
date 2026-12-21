@@ -94,12 +94,17 @@ Post in chat, in this order:
 
 If the user asks, post it as a PR comment with `gh pr comment <n> --body-file <file>`. Never approve, request changes, merge or label a PR unless the user asks for that exact action.
 
-## 7. Keep the rules honest
+## 7. Record every decision
 
-- For every rule that fired, note its `id` so `last_fired` can be updated by `/review-triage-config refresh`.
-- When a reviewer says a call was wrong ("this is actually sacred", "this didn't need review", "this caused an incident"), append one line to `.review-triage/log.jsonl`:
-  `{"pr": 123, "tier": "quick_look", "outcome": "should_be_full", "rule": "billing-core", "note": "..."}`
-- Then propose the matching one-line config edit (add, raise, lower or remove a rule) as a small PR. Never edit `.review-triage.yml` without approval.
+Nobody should have to report outcomes by hand. After every run, append one line to `.review-triage/log.jsonl`, whether or not anyone disagrees:
+
+```json
+{"pr": 123, "sha": "abc123", "date": "2026-12-21", "tier": "quick_look", "score": 4, "rules_fired": ["billing-core"], "files": ["src/billing/refund.ts"], "map_hunks": ["src/billing/refund.ts:40-60"]}
+```
+
+The `review-triage-config` skill reads this log later and works out from the repo's own history whether each call was right. Outcomes come from what actually happened, not from people remembering to say so.
+
+If a reviewer does say a call was wrong ("this is actually sacred", "this didn't need review"), add `"correction": "<what they said>"` to that PR's line and propose the matching one-line config edit as a small PR. Never edit `.review-triage.yml` without approval.
 
 ## Rules
 
