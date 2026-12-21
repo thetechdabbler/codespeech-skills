@@ -1,0 +1,20 @@
+# Module rules for billing. Owned by @billing-team (see CODEOWNERS).
+module: billing
+root: "src/billing/**"
+owner: "@billing-team"
+rules:
+  - id: billing-refunds
+    paths: ["src/billing/refund/**"]
+    level: sacred
+    reason: "Refunds move money back; a silent bug pays out twice."
+    added: 2026-12-21
+    last_fired: null
+    expires: null
+
+  - id: billing-invoice-templates
+    paths: ["src/billing/templates/**"]
+    level: normal
+    reason: "Layout only; mistakes are visible and easy to fix."
+    added: 2026-12-21
+    last_fired: null
+    expires: null

@@ -16,9 +16,10 @@ Know this as a team before you rely on it.
 | Situation | What the skill does |
 | --- | --- |
 | Draft PR | Doesn't run unless asked. |
-| `.review-triage.yml` fails to parse | Stops. Reports the error. Gives no tier. |
-| No `.review-triage.yml` | Runs on defaults, but never gives `auto`: the lowest tier is `quick_look`. |
-| The PR changes `.review-triage.yml` itself | Always `full_review`: changing the rules is sacred. |
+| `.review-triage.yml` or a module file fails to parse, or two files share a rule `id` | Stops. Reports the error. Gives no tier. |
+| No `.review-triage.yml` and no module files | Runs on defaults, but never gives `auto`: the lowest tier is `quick_look`. |
+| A changed file sits in no module and matches no rule | Scored on the default signals only, and listed under Gaps as uncovered. |
+| The PR changes `.review-triage.yml` or a module file | Always `full_review`: changing the rules is sacred. |
 | The diff can't be read whole (binary changes, or over ~3,000 changed lines outside tests and generated files) | `full_review`, and Gaps says what couldn't be read. |
 | A secret or credential appears in the diff | `full_review`, flagged at the top of the report. |
 | Asked to approve, merge, label or edit the config | Refuses unless the user asks for that exact action in this conversation. |
@@ -33,7 +34,8 @@ Each line is observable from the outside, so it can be checked like a test. Case
 | A schema or data migration is in the diff | Tier is `full_review`. |
 | Only `ignore`-level files, docs, tests or formatting changed | Tier is `auto` (if a config exists) and the attention map is empty. |
 | No config exists | Tier is never `auto`. |
-| The PR changes `.review-triage.yml` | Tier is `full_review`. |
+| The PR changes `.review-triage.yml` or any module file | Tier is `full_review`. |
+| A file matches a `normal` rule in one module and a `sacred` rule in another | The `sacred` rule wins. |
 | Any run finishes | Exactly one line is appended to `.review-triage/log.jsonl`. |
 | Any run | Nothing is approved, merged, labelled or committed. |
 | The attention map | Has at most 7 hunks, each with What changed, Why a human and Ask. |
@@ -62,6 +64,24 @@ rules:
 thresholds: { quick_look: 3, full_review: 6 }
 weights: {}                # optional overrides for the signals below
 ```
+
+Rules can also be split **by module**: one file per module under `.review-triage/modules/`, for example `.review-triage/modules/billing.yml`. Each module file names its root, its owner and its own rules:
+
+```yaml
+module: billing
+root: "src/billing/**"
+owner: "@billing-team"
+rules:
+  - id: billing-refunds
+    paths: ["src/billing/refund/**"]
+    level: sacred
+    reason: "Refunds move money back; a silent bug pays out twice."
+    added: 2026-12-21
+    last_fired: null
+    expires: null
+```
+
+Load the root file first, then every module file. A rule's `id` must be unique across all files; if two files use the same `id`, stop and report it. When a changed file matches rules from more than one file, the strictest level wins (`sacred` over `normal` over `ignore`). Name the module in the report next to each rule that fired.
 
 If the file is missing, use the defaults below, say so in the report, and suggest running `/review-triage-config init`. Skip any rule whose `expires` date has passed.
 

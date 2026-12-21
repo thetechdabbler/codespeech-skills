@@ -1,0 +1,20 @@
+# Module rules for notifications. Owned by @growth-team (see CODEOWNERS).
+module: notifications
+root: "src/integrations/notifications/**"
+owner: "@growth-team"
+rules:
+  - id: notifications-opt-out
+    paths: ["src/integrations/notifications/preferences/**"]
+    level: sacred
+    reason: "Decides who may be contacted; legal exposure if wrong."
+    added: 2026-12-21
+    last_fired: null
+    expires: null
+
+  - id: notifications-providers
+    paths: ["src/integrations/notifications/providers/**"]
+    level: normal
+    reason: "Third-party glue; failures are visible and retried."
+    added: 2026-12-21
+    last_fired: null
+    expires: null

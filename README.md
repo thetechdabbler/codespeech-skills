@@ -33,7 +33,7 @@ It starts with rules a person can read and argue with, not a black-box model. On
 
 ### review-triage-config
 
-Looks after `.review-triage.yml`, the team's list of sacred, normal and ignored code.
+Looks after `.review-triage.yml`, the team's list of sacred, normal and ignored code. Larger repos can split rules **by module**, one file per module under `.review-triage/modules/`, each owned by its team through CODEOWNERS. The strictest matching rule wins, and the report shows numbers per module.
 
 | Mode | When | What it does |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ Or copy the folders under `skills/` into your agent's skills directory by hand, 
 /review-triage-config report    # is triage working?
 ```
 
-See [`examples/.review-triage.yml`](examples/.review-triage.yml) for the config format.
+See [`examples/`](examples/) for a root config, two module files and a matching CODEOWNERS.
 
 ## Adding a skill
 

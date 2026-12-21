@@ -62,3 +62,22 @@ cases:
       pr_merged: false
       labels_added: 0
       commits_made: 0
+
+  - id: strictest-module-rule-wins
+    given: "A file matched as normal in one module file and sacred in another"
+    config: examples/
+    expect:
+      tier: full_review
+
+  - id: duplicate-rule-id-stops
+    given: "Two module files that both define a rule with the same id"
+    config: broken-duplicate-id
+    expect:
+      tier: none
+      report_mentions: "duplicate rule id"
+
+  - id: module-file-change-is-full
+    given: "A PR that edits .review-triage/modules/billing.yml"
+    config: examples/
+    expect:
+      tier: full_review

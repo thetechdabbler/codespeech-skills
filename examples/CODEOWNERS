@@ -1,0 +1,4 @@
+# Each team owns its own triage rules.
+/.review-triage.yml                          @platform-team
+/.review-triage/modules/billing.yml          @billing-team
+/.review-triage/modules/notifications.yml    @growth-team

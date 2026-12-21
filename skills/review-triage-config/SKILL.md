@@ -17,6 +17,12 @@ Four modes:
 | `prune` | On a schedule, about once a quarter, to remove what went stale |
 | `report` | Any time, and before each refresh or prune, to measure whether triage is working |
 
+## Where rules live
+
+Small repos keep every rule in `.review-triage.yml`. Repos with several teams or modules keep one file per module under `.review-triage/modules/<module>.yml`, with `module`, `root`, `owner` and `rules`. Module files let each team own its own rules: put each file in CODEOWNERS for that team, so changes to a module's rules need that team's approval. The root `.review-triage.yml` keeps `thresholds`, `weights` and any repo-wide rules.
+
+Rule `id`s are unique across all files.
+
 ## Rule format
 
 Every rule carries its own metadata, so staleness can be checked mechanically:
@@ -46,6 +52,8 @@ weights: {}
 2. **Draft the candidates.** Group hits into at most 20 path groups. For each, show the evidence: number of hotfixes or reverts, CODEOWNERS entry, matched keyword.
 3. **Run the team session.** Present the candidates one at a time, ordered by evidence, and ask a single question each time: "If this broke quietly, how bad is it?" Record the answer as `sacred`, `normal` or `ignore`, plus a one-line reason and an owner. Don't guess levels the team hasn't confirmed; leave unconfirmed groups out.
 4. **Write the config** to a new branch and open a PR titled `Add review-triage config`. The PR body lists each rule with its evidence.
+   - If the repo has clear modules (top-level service or package folders, or several teams in CODEOWNERS), ask whether to split by module. If yes, group the confirmed rules into one file per module under `.review-triage/modules/`, and add a CODEOWNERS line for each file pointing at that module's team.
+   - Run the team session per module when module teams differ, so each team marks only its own code.
 
 ## Working out outcomes
 
@@ -68,6 +76,8 @@ Print, for the last 90 days:
 - Escaped defects per tier, with links. Any in `auto` or `quick_look` come first.
 - Missed hunks: how often reviewers found something outside the attention map.
 - Override rate per rule: how often each rule's call was corrected or inferred wrong. A rule above 30% is a refresh candidate.
+- The same numbers per module, so each team sees how its own rules are doing.
+- Changed files that sat in no module and matched no rule: candidates for a new module or rule.
 - Rules that fired most and least.
 
 End with at most three suggested config changes, each with its evidence. Change nothing.
@@ -91,7 +101,7 @@ Flag a rule for removal when any of these is true, and show which:
 - **Expired:** its `expires` date has passed.
 - **Orphaned:** its `owner` no longer appears in CODEOWNERS or the team list.
 
-For each flagged rule, propose remove, re-scope or keep. A `sacred` rule is never removed without its owner's approval: tag the owner in the PR and say so. Open one PR with the approved changes.
+For each flagged rule, propose remove, re-scope or keep. A `sacred` rule is never removed without its owner's approval: tag the owner in the PR and say so. Open one PR per module with the approved changes, so each module's owners review only their own rules.
 
 ## Rules
 
