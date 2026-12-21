@@ -18,3 +18,16 @@ rules:
     added: 2026-12-21
     last_fired: null
     expires: null
+
+invariants:
+  - id: refund-once
+    rule: "If a refund is already in progress for an order, do not start another refund for it."
+    enforced_in: ["src/billing/refund/start.ts"]
+    owner: "@billing-team"
+    added: 2026-12-21
+
+  - id: no-charge-after-cancel
+    rule: "If a subscription is cancelled, do not create a new charge for it."
+    enforced_in: ["src/billing/charges/create.ts"]
+    owner: "@billing-team"
+    added: 2026-12-21

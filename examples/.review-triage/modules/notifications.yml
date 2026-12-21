@@ -18,3 +18,10 @@ rules:
     added: 2026-12-21
     last_fired: null
     expires: null
+
+invariants:
+  - id: no-offers-when-closing
+    rule: "If an account is scheduled to close, do not send it promotional offers."
+    enforced_in: ["src/integrations/notifications/offers/eligibility.ts"]
+    owner: "@growth-team"
+    added: 2026-12-21

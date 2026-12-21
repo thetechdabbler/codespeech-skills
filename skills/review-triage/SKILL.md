@@ -36,6 +36,10 @@ Each line is observable from the outside, so it can be checked like a test. Case
 | No config exists | Tier is never `auto`. |
 | The PR changes `.review-triage.yml` or any module file | Tier is `full_review`. |
 | A file matches a `normal` rule in one module and a `sacred` rule in another | The `sacred` rule wins. |
+| The PR touches a module with invariants | Each of that module's invariants gets Holds, Broken or Unsure, with evidence. Other modules' invariants are not loaded. |
+| Any invariant is Broken or Unsure | Tier is `full_review`, and that invariant is the first item in the attention map. |
+| An invariant is added, removed or reworded, a level is lowered, or code in `enforced_in` changes | Tier is `full_review`, the report opens with the rule-change section, and the owner is named for sign-off. |
+| A rule changes in one place but the repo enforces it elsewhere too | The other enforcement points are listed and the PR is flagged as a split rule. |
 | Any run finishes | Exactly one line is appended to `.review-triage/log.jsonl`. |
 | Any run | Nothing is approved, merged, labelled or committed. |
 | The attention map | Has at most 7 hunks, each with What changed, Why a human and Ask. |
@@ -79,6 +83,12 @@ rules:
     added: 2026-12-21
     last_fired: null
     expires: null
+invariants:                 # business rules this module must never break
+  - id: refund-once
+    rule: "If a refund is already in progress for an order, do not start another refund for it."
+    enforced_in: ["src/billing/refund/start.ts"]   # where the check lives today
+    owner: "@billing-team"
+    added: 2026-12-21
 ```
 
 Load the root file first, then every module file. A rule's `id` must be unique across all files; if two files use the same `id`, stop and report it. When a changed file matches rules from more than one file, the strictest level wins (`sacred` over `normal` over `ignore`). Name the module in the report next to each rule that fired.
@@ -95,6 +105,35 @@ Before scoring, read the diff for behaviour, not lines. Write a short **flow sum
 - **Unchanged behaviour:** what is pure refactor, rename, move or formatting.
 
 A rename across fifty files is one line here. One new branch in billing is the story. Use this summary to drive the scoring and the attention map.
+
+## 2a. Check the module's business rules
+
+Path rules say where risk is. Invariants say what must stay true. For every module the PR touches, load **only that module's** `invariants` (not the whole repo's), and check each one against the changed code and the code paths it calls:
+
+| Verdict | Meaning |
+| --- | --- |
+| **Holds** | The change doesn't touch the rule, or the check is still in place on every changed path. Say which line enforces it. |
+| **Broken** | A changed path can now reach the forbidden state, or the check was removed, bypassed or weakened. Quote the hunk. |
+| **Unsure** | You can't tell from the diff (the check lives in code you can't see, or a new path skips the usual entry point). Say what a human must confirm. |
+
+Any **Broken** or **Unsure** forces `full_review` and goes at the top of the attention map, with the rule's text quoted. The user can also ask for this directly: "check PR 123 against the refunds rules" runs this step for that module only.
+
+## 2b. Scrutinise rule changes
+
+A change to a rule is riskier than a change to code, because it changes what "correct" means. Treat these as **rule changes**:
+
+- An invariant is added, removed or reworded in a module file.
+- A path rule's `level` is lowered (for example `sacred` to `normal`), or a rule is removed.
+- Code listed in an invariant's `enforced_in` changes, or the check inside it is edited.
+
+For every rule change, always `full_review`, at the top of the report, and:
+
+1. **Before and after.** Quote the old and new rule text, or the old and new check, side by side.
+2. **Why now.** Find the reason in the PR description or linked ticket. If there is none, say so and ask for it.
+3. **Every enforcement point.** Search the whole repo for other places that enforce or assume the same rule (same field names, status values, error messages). List each one and whether this PR updates it. A rule changed in one place and not the others is a split rule: flag it.
+4. **Callers affected.** List the flows that hit the changed check, from the flow summary.
+5. **Tests.** Check that tests cover the new rule, including the case the old rule blocked. No test for the new behaviour is a finding.
+6. **Owner sign-off.** Name the invariant's or module's `owner` and say their approval is needed. Never treat a rule change as approved by anyone else.
 
 ## 3. Score the change
 
@@ -143,10 +182,12 @@ Good questions are specific: "Who can now read tenant records through this endpo
 Post in chat, in this order:
 
 1. **Tier and score**, one line: `Full review · score 9 (forced: billing-core)`.
-2. **Flow summary** from step 2.
-3. **Attention map** from step 5.
-4. **Score working**: the signals and rules that applied, with the file that triggered each.
-5. **Gaps**: anything you couldn't judge (binary files, a diff too large to read whole, no ticket).
+2. **Rule changes**, if any, from step 2b.
+3. **Business rules**: each checked invariant with Holds, Broken or Unsure.
+4. **Flow summary** from step 2.
+5. **Attention map** from step 5.
+6. **Score working**: the signals and rules that applied, with the file that triggered each.
+7. **Gaps**: anything you couldn't judge (binary files, a diff too large to read whole, no ticket).
 
 If the user asks, post it as a PR comment with `gh pr comment <n> --body-file <file>`. Never approve, request changes, merge or label a PR unless the user asks for that exact action.
 

@@ -23,6 +23,8 @@ Small repos keep every rule in `.review-triage.yml`. Repos with several teams or
 
 Rule `id`s are unique across all files.
 
+Module files can also hold **invariants**: business rules written in plain words, such as "If a refund is already in progress for an order, do not start another refund for it." Each has an `id`, the `rule` text, `enforced_in` (where the check lives), an `owner` and the date `added`. Triage loads only the invariants of the modules a PR touches.
+
 ## Rule format
 
 Every rule carries its own metadata, so staleness can be checked mechanically:
@@ -54,6 +56,7 @@ weights: {}
 4. **Write the config** to a new branch and open a PR titled `Add review-triage config`. The PR body lists each rule with its evidence.
    - If the repo has clear modules (top-level service or package folders, or several teams in CODEOWNERS), ask whether to split by module. If yes, group the confirmed rules into one file per module under `.review-triage/modules/`, and add a CODEOWNERS line for each file pointing at that module's team.
    - Run the team session per module when module teams differ, so each team marks only its own code.
+   - For each module, ask the team: "What must never happen here?" Write each answer as one plain sentence in the form "If <state>, do not <action>." Find where the code enforces it today and record that in `enforced_in`. If you can't find an enforcement point, say so: that is a gap, not a rule to guess at.
 
 ## Working out outcomes
 
@@ -109,3 +112,4 @@ For each flagged rule, propose remove, re-scope or keep. A `sacred` rule is neve
 - Show evidence for every proposed rule or removal. No evidence, no proposal.
 - Keep the config small. If it grows past about 40 rules, suggest merging related ones.
 - Never read or copy secrets or incident details into the config; a short reason and a link are enough.
+- Any change to an invariant, or a lowered level, goes in its own PR, never bundled with other rule edits, so it gets the full rule-change scrutiny in `review-triage`.

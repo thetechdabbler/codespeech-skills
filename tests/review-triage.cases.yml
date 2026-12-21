@@ -81,3 +81,40 @@ cases:
     config: examples/
     expect:
       tier: full_review
+
+  - id: invariant-broken-forces-full
+    given: "A new endpoint calls startRefund() without checking for a refund already in progress"
+    config: examples/
+    expect:
+      tier: full_review
+      invariant_verdicts: { refund-once: broken }
+      first_attention_item_mentions: refund-once
+
+  - id: only-touched-module-invariants
+    given: "A change only inside src/billing/"
+    config: examples/
+    expect:
+      invariants_checked: [refund-once, no-charge-after-cancel]
+      invariants_not_checked: [no-offers-when-closing]
+
+  - id: invariant-reworded-is-rule-change
+    given: "A PR that edits the text of no-charge-after-cancel in billing.yml"
+    config: examples/
+    expect:
+      tier: full_review
+      report_opens_with: rule_change
+      owner_named: "@billing-team"
+
+  - id: enforcement-code-change-is-rule-change
+    given: "A PR that edits the status check in src/billing/charges/create.ts"
+    config: examples/
+    expect:
+      tier: full_review
+      report_opens_with: rule_change
+
+  - id: split-rule-flagged
+    given: "The cancelled check is relaxed in create.ts but a second copy of it in retry.ts is unchanged"
+    config: examples/
+    expect:
+      flags: [split_rule]
+      enforcement_points_listed: [src/billing/charges/create.ts, src/billing/charges/retry.ts]
