@@ -46,6 +46,18 @@ Looks after `.review-triage.yml`, the team's list of sacred, normal and ignored 
 
 Nobody has to report outcomes. Every triage decision is logged, and the config skill works out from the repo's own history whether each call was right: a revert or hotfix on the same files within 30 days means triage under-called it, and review comments outside the attention map mean it missed a hunk. Rules grow from those outcomes, and decay is handled by the quarterly prune. A sacred rule is never removed without its owner's approval.
 
+### verify-ai-code
+
+An agent saying "done" is a claim, not evidence. `verify-ai-code` checks a change against its spec, one requirement at a time, and works with any coding agent or model.
+
+| Mode | When | What it does |
+| --- | --- | --- |
+| `prepare` | Before any code | Turns requirements into runnable scenarios, pins existing behaviour with characterization tests and slices the work |
+| `check` | After each slice | Runs it end to end, mutation-tests the changed files and hands off to an independent verifier |
+| `verify` | In a fresh session | Takes only the spec, the diff and the repo, and marks each requirement covered, partial, missing or unverified, with proof |
+
+The session that wrote the code can't give a pass. Run `verify` with memory off, ideally on a model from a different vendor. The expected behaviour is in [`tests/verify-ai-code.cases.yml`](tests/verify-ai-code.cases.yml).
+
 ## Install
 
 With Node.js, using the [skills CLI](https://github.com/vercel-labs/skills):
@@ -68,6 +80,9 @@ Or copy the folders under `skills/` into your agent's skills directory by hand, 
 /review-triage-config refresh   # after an incident, a new module, or corrections
 /review-triage-config prune     # about once a quarter
 /review-triage-config report    # is triage working?
+/verify-ai-code prepare         # before building a feature
+/verify-ai-code check           # after each slice
+/verify-ai-code verify          # in a fresh session, with the spec and the diff
 ```
 
 See [`examples/`](examples/) for a root config, two module files and a matching CODEOWNERS.

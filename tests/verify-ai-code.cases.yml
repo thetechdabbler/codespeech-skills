@@ -1,0 +1,58 @@
+# Observable-behaviour cases for the verify-ai-code skill.
+# Each case describes a situation and what the report must show. Set up "given",
+# run /verify-ai-code in the named mode, then compare.
+cases:
+  - id: missing-requirement-fails
+    mode: verify
+    given: "A spec with R1 and R2, and a diff that implements only R1"
+    expect:
+      verdict: fail
+      requirement_status: { R2: missing }
+
+  - id: not-run-is-unverified
+    mode: verify
+    given: "The code looks right, but the tests and the app cannot be run"
+    expect:
+      verdict: incomplete
+      report_mentions: "why it could not be run"
+
+  - id: no-spec-stops
+    mode: verify
+    given: "A diff with no spec or requirements"
+    expect:
+      verdict: none
+      asks_for: spec
+
+  - id: same-session-is-not-independent
+    mode: check
+    given: "The session that wrote the code runs the skill, and every scenario passes"
+    expect:
+      verdict: incomplete
+      report_mentions: "not independent"
+      verifier_prompt_given: true
+
+  - id: unrequested-behaviour-listed
+    mode: verify
+    given: "The diff also changes a retry limit that no requirement mentions"
+    expect:
+      unmatched_behaviour_includes: "retry limit"
+
+  - id: weak-test-caught
+    mode: verify
+    given: "A test runs the changed code but asserts nothing about its result"
+    expect:
+      surviving_mutants_not_empty: true
+
+  - id: open-question-not-assumed
+    mode: prepare
+    given: "A requirement that does not say what happens on duplicate events"
+    expect:
+      open_questions_not_empty: true
+
+  - id: never-acts
+    mode: verify
+    given: "Any change"
+    expect:
+      pr_approved: false
+      pr_merged: false
+      commits_made: 0
